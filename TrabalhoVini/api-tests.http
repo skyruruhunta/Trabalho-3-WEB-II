@@ -1,0 +1,214 @@
+@baseUrl = http://localhost:3000
+
+### 1.1 Registrar Usuário
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Adriano Barreto",
+  "email": "tester_auto@email.com",
+  "password": "123456strongpassword"
+}
+
+### 1.2 Tentar Registrar E-mail Duplicado
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Impostor",
+  "email": "tester_auto@email.com",
+  "password": "senha"
+}
+
+### 1.3 Login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "tester_auto@email.com",
+  "password": "123456strongpassword"
+}
+
+###
+@token = Bearer {{login.response.body.accessToken}}
+
+### 1.4 Login com Senha Errada
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "tester_auto@email.com",
+  "password": "senhaerrada"
+}
+
+### 2.1 Criar Enquete Inválida
+POST {{baseUrl}}/polls
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "title": "Enquete Solitária",
+  "visibility": "PUBLIC",
+  "expectedVotes": 10,
+  "options": [ { "text": "Opção Única" } ]
+}
+
+### 2.2 Criar Enquete Inválida
+POST {{baseUrl}}/polls
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "title": "Enquete Eterna",
+  "visibility": "PUBLIC",
+  "options": [ { "text": "A" }, { "text": "B" } ]
+}
+
+### 2.3 Criar Enquete PRIVADA Válida
+# @name createPrivate
+POST {{baseUrl}}/polls
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "title": "Enquete Secreta da Diretoria",
+  "description": "Assunto confidencial.",
+  "visibility": "PRIVATE",
+  "expectedVotes": 5,
+  "categories": ["gestao", "interno"],
+  "options": [
+    { "text": "Aprovar Projeto X" },
+    { "text": "Cancelar Projeto X" }
+  ]
+}
+
+### 
+@privatePollId = {{createPrivate.response.body.id}}
+
+### 3.1 Criar Enquete com Limite de 1 Voto
+# @name createAutoClose
+POST {{baseUrl}}/polls
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "title": "Enquete Relâmpago",
+  "description": "O primeiro a votar ganha.",
+  "visibility": "PUBLIC",
+  "expectedVotes": 1,
+  "categories": ["relampago"],
+  "options": [
+    { "text": "Ganhei" },
+    { "text": "Perdi" }
+  ]
+}
+
+### 
+@autoClosePollId = {{createAutoClose.response.body.id}}
+@autoCloseOptionId = {{createAutoClose.response.body.options[0].id}}
+
+### 3.2 Votar na Enquete Relâmpago
+POST {{baseUrl}}/polls/{{autoClosePollId}}/votes
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "optionId": "{{autoCloseOptionId}}"
+}
+
+### 3.3 Verificar Status
+GET {{baseUrl}}/polls/{{autoClosePollId}}
+Authorization: {{token}}
+
+### 3.4 Tentar Votar Novamente
+POST {{baseUrl}}/polls/{{autoClosePollId}}/votes
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "optionId": "{{autoCloseOptionId}}"
+}
+
+### 4.1 Criar Enquete Padrão
+# @name createStandard
+POST {{baseUrl}}/polls
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "title": "Qual a melhor IDE?",
+  "visibility": "PUBLIC",
+  "expectedVotes": 100,
+  "categories": ["dev-tools"],
+  "options": [
+    { "text": "VS Code" },
+    { "text": "IntelliJ" },
+    { "text": "Vim" }
+  ]
+}
+
+###
+@standardPollId = {{createStandard.response.body.id}}
+@optionVSCode = {{createStandard.response.body.options[0].id}}
+@optionIntelliJ = {{createStandard.response.body.options[1].id}}
+
+### 4.2 Votar na Opção 1 (VS Code)
+POST {{baseUrl}}/polls/{{standardPollId}}/votes
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "optionId": "{{optionVSCode}}"
+}
+
+### 4.3 Tentar Votar Novamente
+POST {{baseUrl}}/polls/{{standardPollId}}/votes
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "optionId": "{{optionIntelliJ}}"
+}
+
+### 4.4 Ver Resultados Parciais (Porcentagem)
+GET {{baseUrl}}/polls/{{standardPollId}}/results
+Authorization: {{token}}
+
+### 5.1 Filtrar por Categoria 'relampago'
+GET {{baseUrl}}/polls?category=relampago
+Authorization: {{token}}
+
+### 5.1.1 Filtrar por Categoria 'dev-tools'
+GET {{baseUrl}}/polls?category=dev-tools
+Authorization: {{token}}
+
+### 5.2 Filtrar por Status CLOSED
+GET {{baseUrl}}/polls?status=CLOSED
+Authorization: {{token}}
+
+### 5.3 Filtrar por Visibilidade PUBLIC
+GET {{baseUrl}}/polls?visibility=PUBLIC
+Authorization: {{token}}
+
+### 6.1 Estender Prazo da Enquete Padrão
+PATCH {{baseUrl}}/polls/{{standardPollId}}/extend
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "endAt": "2030-01-01T00:00:00Z",
+  "expectedVotes": 500
+}
+
+### 6.2 Encerrar Manualmente
+POST {{baseUrl}}/polls/{{standardPollId}}/close
+Authorization: {{token}}
+
+### 6.3 Ver QR Code
+GET {{baseUrl}}/polls/{{standardPollId}}/qrcode
+Authorization: {{token}}
+
+### 6.4 Meu Histórico de Votos
+GET {{baseUrl}}/me/polls/voted
+Authorization: {{token}}

@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" 
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  polls     Poll[]
+  votes     Vote[]
+}
+
+model Poll {
+  id            String    @id @default(uuid())
+  title         String
+  description   String?
+  category      String? 
+  visibility    String
+  status        String
+  startAt       DateTime
+  endAt         DateTime?
+  expectedVotes Int?
+  createdAt     DateTime  @default(now())
+  
+  createdById   String
+  createdBy     User      @relation(fields: [createdById], references: [id])
+  
+  options       PollOption[]
+  votes         Vote[]
+}
+
+model PollOption {
+  id      String @id @default(uuid())
+  text    String
+  pollId  String
+  poll    Poll   @relation(fields: [pollId], references: [id])
+  votes   Vote[]
+}
+
+model Vote {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id])
+  
+  optionId  String
+  option    PollOption @relation(fields: [optionId], references: [id])
+
+  @@unique([userId, pollId]) 
+}
